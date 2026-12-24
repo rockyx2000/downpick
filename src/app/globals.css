@@ -1,0 +1,394 @@
+@import "tailwindcss";
+
+/*
+  色と書体の土台。(ADR 0017 / 0018)
+  明るい配色は「アルミ」、暗い配色は「ガンメタル」。画面そのものは無彩色に保ち、
+  色は 0〜11 の目盛り(メロイック、EQ、音の近さ)と写真だけに使う。
+
+  .on-black は、写真の上のようにいつも暗い場所で使う。light-dark() は古いブラウザ向けに
+  変数へ書き換えられ、宣言した要素で値が決まるので、同じ宣言をここでもう一度行う。
+*/
+:root {
+  color-scheme: light dark;
+}
+
+:root,
+.on-black {
+  --ground: light-dark(#dfe3e5, #1c2124);
+  --surface: light-dark(#eef1f2, #282f33);
+  --raised: light-dark(#f8fafa, #323b40);
+  --ink: light-dark(#15191c, #eaeef0);
+  --ink-2: light-dark(#4a535a, #b4bfc5);
+  --ink-3: light-dark(#58626a, #98a4ab);
+  --line: light-dark(rgb(21 25 28 / 0.14), rgb(234 238 240 / 0.14));
+  --line-strong: light-dark(rgb(21 25 28 / 0.32), rgb(234 238 240 / 0.32));
+  --danger: light-dark(#b3261e, #ff8f85);
+  --focus: light-dark(#2f5bc0, #76abf6);
+
+  /* 焼き色。熱した鋼は淡黄から藁、紫、青へ変わり、最後に赤熱する。 */
+  --heat-0: var(--ink-3);
+  --heat-1: light-dark(#94762b, #f5e6b0);
+  --heat-2: light-dark(#9c6e1e, #efd27c);
+  --heat-3: light-dark(#a2621c, #e8b85c);
+  --heat-4: light-dark(#a1522c, #de9a5e);
+  --heat-5: light-dark(#94464b, #d58b86);
+  --heat-6: light-dark(#7e4183, #c28acb);
+  --heat-7: light-dark(#61409f, #a78ce6);
+  --heat-8: light-dark(#4648b0, #8d9cf3);
+  --heat-9: light-dark(#2f5bc0, #76abf6);
+  --heat-10: light-dark(#2070b4, #86c6f2);
+  --heat-11: light-dark(#d63e05, #ff6a2b);
+
+  /* 焼き色の上に置く文字 */
+  --on-heat: light-dark(#ffffff, #15191c);
+
+  --shadow-pop: 0 1px 1px rgb(0 0 0 / 0.06), 0 8px 28px rgb(0 0 0 / 0.18);
+
+  --pick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116' preserveAspectRatio='none'%3E%3Cpath d='M44.2 113.8C47 116.2 53 116.2 55.8 113.8C71.2 98.6 98 50.6 98.6 29.5C99 13.1 84.6 7.4 67.3 4.5C57.7 3 42.3 3 32.7 4.5C15.4 7.4 1 13.1 1.4 29.5C2 50.6 28.8 98.6 44.2 113.8Z'/%3E%3C/svg%3E");
+
+  --topbar: 3.25rem;
+  --tabbar: calc(3.75rem + env(safe-area-inset-bottom));
+}
+
+.on-black {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 76rem;
+
+  --text-12: 0.75rem;
+  --text-12--line-height: 1.5;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.55;
+  --text-15: 0.9375rem;
+  --text-15--line-height: 1.7;
+  --text-17: 1.0625rem;
+  --text-17--line-height: 1.6;
+  --text-21: 1.3125rem;
+  --text-21--line-height: 1.4;
+  --text-28: 1.75rem;
+  --text-28--line-height: 1.3;
+  --text-40: 2.5rem;
+  --text-40--line-height: 1.15;
+  --text-64: 4rem;
+  --text-64--line-height: 1;
+
+  --radius-chip: 4px;
+  --radius-media: 6px;
+  --radius-control: 8px;
+  --radius-pop: 12px;
+  --radius-full: 999px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+  --color-hot: var(--heat-11);
+  --color-on-heat: var(--on-heat);
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --shadow-pop: var(--shadow-pop);
+
+  --font-sans:
+    "LINE Seed JP", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-display:
+    "Anybody Variable", "LINE Seed JP", "Hiragino Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    scroll-padding-top: calc(var(--topbar) + 0.75rem);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-15);
+    line-height: 1.7;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: anywhere;
+    line-break: strict;
+    /* 「前へ出/た」のように語の途中で折り返さない。使えないブラウザでは今までどおり折り返す */
+    word-break: auto-phrase;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--focus) 30%, transparent);
+  }
+
+  ::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+/* ジャンルの声。速さが字幅、重さが太さになる。 */
+@utility voice {
+  font-family: var(--font-display);
+  font-stretch: var(--wdth, 100%);
+  font-weight: var(--wght, 700);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+@utility pick-mask {
+  mask: var(--pick) center / 100% 100% no-repeat;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 指で押す場所は、見た目が小さくても 44px を確保する。 */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@utility skeleton {
+  background: var(--line);
+  border-radius: var(--radius-chip);
+}
+
+/* 開いて出てくるもの(ダイアログ、シート、メニュー)の動きはここだけで決める。 */
+.pop {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 0.14s,
+    scale 0.14s var(--ease-out);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.scrim {
+  background: rgb(8 10 11 / 0.5);
+  transition: opacity 0.2s;
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+}
+
+.sheet {
+  transition:
+    translate 0.28s var(--ease-out),
+    opacity 0.2s;
+  &[data-starting-style],
+  &[data-ending-style] {
+    translate: 0 100%;
+  }
+  @media (min-width: 40rem) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      translate: 0 12px;
+      opacity: 0;
+    }
+  }
+}
+
+.toast {
+  transition:
+    translate 0.28s var(--ease-out),
+    opacity 0.2s;
+  &[data-starting-style],
+  &[data-ending-style] {
+    translate: 0 60%;
+    opacity: 0;
+  }
+}
+
+/* 画面の切り替え中もタップを受け付ける。 */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.26s;
+  animation-timing-function: var(--ease-out);
+}
+
+/* biome-ignore-start lint/complexity/noImportantStyles: 動きを減らす設定は、どの指定よりも優先する */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: ここまで */
+
+/* 写真を2回たたいて 11 を返したとき。 */
+.horn-burst {
+  animation: horn-burst 0.7s var(--ease-out) both;
+}
+
+@keyframes horn-burst {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+    rotate: 14deg;
+  }
+  22% {
+    opacity: 1;
+    scale: 1.12;
+    rotate: -8deg;
+  }
+  45% {
+    scale: 1;
+    rotate: 0deg;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 音量つまみ。ミキサー卓のフェーダーを横に寝かせた形。 */
+.fader {
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  &::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  &::-moz-range-track {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 10px;
+    height: 20px;
+    margin-top: -8.5px;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+  &::-moz-range-thumb {
+    width: 10px;
+    height: 20px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+}
+
+/* 入口の壁。いつも暗い地に置くので、焼き色も暗い配色の値で固定する。 */
+.tide {
+  container-type: size;
+  --tide-1: #f5e6b0;
+  --tide-2: #efd27c;
+  --tide-3: #e8b85c;
+  --tide-4: #de9a5e;
+  --tide-5: #d58b86;
+  --tide-6: #c28acb;
+  --tide-7: #a78ce6;
+  --tide-8: #8d9cf3;
+  --tide-9: #76abf6;
+  --tide-10: #86c6f2;
+  --tide-11: #ff6a2b;
+}
+
+.tide-row {
+  font-size: 7.1cqh;
+  animation: tide linear infinite;
+}
+
+@keyframes tide {
+  to {
+    translate: -50% 0;
+  }
+}
