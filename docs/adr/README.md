@@ -27,6 +27,7 @@
 - [0030](0030-explore-and-search.md) 「探す」の入力欄は1つ。日本語でも英語でもバンド名でも当たる
 - [0031](0031-stories.md) ストーリーにもジャンルをつけ、24時間で消す
 - [0032](0032-messages-and-notifications.md) メッセージは会話ごとに未読を数え、通知は開いたら読んだことにする
+- [0038](0038-visibility-of-notifications-and-reports.md) 通知、通報、参戦記録にも、見える範囲の決まりを通す
 
 ## デザイン
 
@@ -49,9 +50,12 @@
 - [0016](0016-media-storage.md) 写真、動画、音声は手元のディスクに置き、写真は必ず作り直して保存する
 - [0019](0019-tooling.md) 型は TypeScript 7、整形と検査は Biome、テストは Vitest と Playwright
 - [0022](0022-cache-components-and-activity.md) 個人のデータはリクエスト時に読み、離れた画面は自分で片づける
+- [0037](0037-auth-surface.md) 登録で受け取るのは4項目だけにし、Better Auth の使わない口は閉じる
+- [0039](0039-sse-session.md) ログアウトしたら、つないだままの接続にも何も届けない
 
 ## 運用
 
 - [0001](0001-record-decisions-as-adr.md) すべての判断をADRとして残す
 - [0020](0020-demo-data.md) デモの写真、音、バンドはすべて自作か架空にする
 - [0036](0036-repository-and-setup.md) リポジトリは project/ の1つ下に置き、準備は `npm run setup` の1回で終わらせる
+- [0040](0040-loopback-only.md) サーバーは、動かしているパソコンの中からだけつながるようにする
