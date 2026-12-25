@@ -6,6 +6,7 @@ import {
   sendMessageSchema,
 } from "@/domain/schemas";
 import type { AppEvent } from "@/domain/types";
+import { isSessionActive } from "../auth/viewer";
 import { subscribe } from "../events";
 import * as messages from "../services/messages";
 import * as notifications from "../services/notifications";
@@ -15,7 +16,7 @@ const HEARTBEAT_MS = 25_000;
 
 export const talkRoutes = new Hono<AppEnv>()
   .get("/events", (c) => {
-    const { viewer } = c.var;
+    const { viewer, sessionId } = c.var;
     // 途中のプロキシや圧縮でイベントが溜め込まれないようにする
     c.header("Cache-Control", "no-cache, no-transform");
     c.header("X-Accel-Buffering", "no");
@@ -23,14 +24,15 @@ export const talkRoutes = new Hono<AppEnv>()
       const send = (event: AppEvent) =>
         stream.writeSSE({ data: JSON.stringify(event) });
       const unsubscribe = subscribe(viewer.id, (event) => {
-        void send(event);
+        // ログアウトしたあとは、つながったままでも届けない。(ADR 0039)
+        if (isSessionActive(sessionId)) void send(event);
       });
       stream.onAbort(unsubscribe);
       await send({
         type: "unread",
         counts: notifications.unreadCounts(viewer.id),
       });
-      while (!stream.aborted) {
+      while (!stream.aborted && isSessionActive(sessionId)) {
         await stream.sleep(HEARTBEAT_MS);
         await stream.write(": ping\n\n");
       }

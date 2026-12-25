@@ -1,13 +1,16 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { usernameSchema } from "@/domain/schemas";
+import { signUpSchema } from "@/domain/schemas";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/ui/button";
 import { TextField } from "@/ui/field";
 import { authMessage } from "./auth-errors";
 
-type Problem = { field: "username" | "email" | "password"; message: string };
+type Problem = {
+  field: "name" | "username" | "email" | "password";
+  message: string;
+};
 
 const fieldOf = (code = ""): Problem["field"] =>
   code.includes("USERNAME")
@@ -28,11 +31,12 @@ export function SignupForm() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const checked = usernameSchema.safeParse(username);
+    const checked = signUpSchema.safeParse({ name, username, email, password });
     if (!checked.success) {
+      const [issue] = checked.error.issues;
       setProblem({
-        field: "username",
-        message: checked.error.issues[0].message,
+        field: issue.path[0] === "name" ? "name" : "username",
+        message: issue.message,
       });
       return;
     }
@@ -56,6 +60,7 @@ export function SignupForm() {
         autoComplete="nickname"
         required
         maxLength={40}
+        error={errorOf("name")}
         value={name}
         onChange={(event) => setName(event.currentTarget.value)}
       />

@@ -4,19 +4,20 @@ import { createMiddleware } from "hono/factory";
 import { type ZodType, z } from "zod";
 import { ja } from "zod/locales";
 import type { Viewer } from "@/domain/types";
-import { viewerFrom } from "../auth/viewer";
+import { signedInFrom } from "../auth/viewer";
 import { AppError, badRequest } from "../errors";
 
 // 個別に文を用意していない検査も、日本語で返す
 z.config(ja());
 
-export type AppEnv = { Variables: { viewer: Viewer } };
+export type AppEnv = { Variables: { viewer: Viewer; sessionId: string } };
 
 /** ログインしていなければ 401。以降は c.var.viewer が必ずある。 */
 export const withViewer = createMiddleware<AppEnv>(async (c, next) => {
-  const viewer = await viewerFrom(c.req.raw.headers);
-  if (!viewer) throw new AppError(401, "ログインしてください。");
-  c.set("viewer", viewer);
+  const found = await signedInFrom(c.req.raw.headers);
+  if (!found) throw new AppError(401, "ログインしてください。");
+  c.set("viewer", found.viewer);
+  c.set("sessionId", found.sessionId);
   await next();
 });
 

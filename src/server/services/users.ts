@@ -35,12 +35,23 @@ import { groupBy, toBandRef, toUserRef } from "./refs";
 
 type UserRow = typeof user.$inferSelect;
 
+/**
+ * ユーザー名で人を探す。
+ * ユーザー名のない登録が残っていても、代わりに画面へ出しているIDで見つかるようにする。
+ * 見つからないと、ブロックもできなくなる。(ADR 0037)
+ */
 export function findUser(username: string): UserRow {
-  const row = db
-    .select()
-    .from(user)
-    .where(eq(user.username, username.toLowerCase()))
-    .get();
+  const row =
+    db
+      .select()
+      .from(user)
+      .where(eq(user.username, username.toLowerCase()))
+      .get() ??
+    db
+      .select()
+      .from(user)
+      .where(and(eq(user.id, username), isNull(user.username)))
+      .get();
   if (!row) throw notFound("ユーザー");
   return row;
 }

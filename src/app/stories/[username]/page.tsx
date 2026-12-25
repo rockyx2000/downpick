@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { StoryViewer } from "@/features/stories/viewer";
 import { requireViewer } from "@/server/auth/viewer";
 import { orNotFound } from "@/server/page";
+import { toUserRef } from "@/server/services/refs";
 import { reelOf, storyTray } from "@/server/services/stories";
 import { requireReachable } from "@/server/services/users";
 import { ButtonLink } from "@/ui/button";
@@ -26,8 +27,9 @@ async function Content({
   params,
 }: Pick<PageProps<"/stories/[username]">, "params">) {
   const viewer = await requireViewer();
-  const username = decodeURIComponent((await params).username).toLowerCase();
-  const author = orNotFound(() => requireReachable(viewer, username));
+  const asked = decodeURIComponent((await params).username);
+  const author = orNotFound(() => requireReachable(viewer, asked));
+  const { username } = toUserRef(author);
   const reel = reelOf(viewer, author.id);
   if (!reel) {
     return (

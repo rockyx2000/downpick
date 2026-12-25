@@ -43,8 +43,26 @@ const line = (max: number, label: string) =>
     .trim()
     .max(max, { error: `${label}は${max}文字までです。` });
 
+const nameSchema = line(40, "名前").min(1, {
+  error: "名前を入力してください。",
+});
+
+/**
+ * 登録で受け取る項目は、この4つだけ。(ADR 0037)
+ * メールアドレスとパスワードの中身は Better Auth が確かめる。
+ */
+export const signUpSchema = z.strictObject(
+  {
+    name: nameSchema,
+    username: usernameSchema,
+    email: z.unknown(),
+    password: z.unknown(),
+  },
+  { error: "登録の内容が正しくありません。" },
+);
+
 export const profileSchema = z.object({
-  name: line(40, "名前").min(1, { error: "名前を入力してください。" }),
+  name: nameSchema,
   bio: line(300, "自己紹介"),
   location: line(40, "地域"),
   isPrivate: z.boolean(),

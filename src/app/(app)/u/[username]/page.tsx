@@ -45,11 +45,12 @@ export default function ProfilePage(props: PageProps<"/u/[username]">) {
 
 async function Profile({ params, searchParams }: PageProps<"/u/[username]">) {
   const viewer = await requireViewer();
-  const username = decodeURIComponent((await params).username).toLowerCase();
-  const profile = orNotFound(() => getProfile(viewer, username));
-  const asked = (await searchParams).tab;
+  const asked = decodeURIComponent((await params).username);
+  const profile = orNotFound(() => getProfile(viewer, asked));
+  const { username } = profile;
+  const wanted = (await searchParams).tab;
   const tabs = TABS.filter((t) => t.key !== "saved" || profile.isMe);
-  const tab = tabs.find((t) => t.key === asked)?.key ?? "posts";
+  const tab = tabs.find((t) => t.key === wanted)?.key ?? "posts";
   return (
     <>
       <ProfileHead key={username} profile={profile} />
