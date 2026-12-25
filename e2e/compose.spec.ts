@@ -105,3 +105,41 @@ test("好きなものをGジャンに縫いつける", async ({ join }) => {
     page.getByRole("link", { name: /Doom Metal/ }).last(),
   ).toBeVisible();
 });
+
+test("検索の結果が届くまで、バンドの新規登録には進めない", async ({ join }) => {
+  const { page } = await join();
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(/\/api\/bands\?/, async (route) => {
+    await answered;
+    await route.continue();
+  });
+  await page.goto("/gigs/new");
+  const input = page.getByLabel("出演バンド");
+  const register = page.getByRole("option", { name: /を登録する/ });
+  const dialog = page.getByRole("dialog", { name: /のジャンル/ });
+
+  await input.fill("Deafheaven");
+  await expect(register).toBeDisabled();
+  await input.press("Enter");
+  await register.click({ force: true });
+  await expect(dialog).toBeHidden();
+  await expect(input).toHaveValue("Deafheaven");
+
+  // すでにあるバンドなら、登録の行は消えて、そのバンドを選べる
+  answer();
+  await expect(page.getByRole("option", { name: /Deafheaven/ })).toBeEnabled();
+  await expect(register).toBeHidden();
+  await input.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Deafheavenを外す" }),
+  ).toBeVisible();
+
+  // 台帳になければ、これまでどおり登録に進める
+  await input.fill("まだ台帳にないバンド");
+  await expect(register).toBeEnabled();
+  await input.press("Enter");
+  await expect(dialog).toBeVisible();
+});

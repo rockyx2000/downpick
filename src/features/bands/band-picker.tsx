@@ -42,7 +42,7 @@ export function BandPicker({
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<string | null>(null);
   const search = useDeferredValue(query.trim());
-  const { data } = useQuery({
+  const { data, isPlaceholderData } = useQuery({
     queryKey: ["bands", search],
     queryFn: async () =>
       (await api.bands.$get({ query: { q: search } })).json(),
@@ -51,6 +51,9 @@ export function BandPicker({
     staleTime: 60_000,
   });
   const found = search === "" ? [] : (data ?? []);
+  // いま入っている名前の結果が届いたか。届くまでは、台帳にないとは言い切れない
+  const isSettled =
+    search === query.trim() && data !== undefined && !isPlaceholderData;
   const isKnown = [...found, ...value].some(
     (b) => normalize(b.name) === normalize(search),
   );
@@ -115,6 +118,13 @@ export function BandPicker({
               <Combobox.Input
                 id={id}
                 placeholder={value.length === 0 ? "バンド名で探す" : ""}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || isSettled) return;
+                  if (query.trim() === "") return;
+                  // 前の結果を選んだり、フォームごと送ったりしないよう、結果を待つ
+                  event.preventDefault();
+                  event.preventBaseUIHandler();
+                }}
                 className="h-8 min-w-24 flex-1 bg-transparent outline-none"
               />
             )}
@@ -134,7 +144,8 @@ export function BandPicker({
                   <Combobox.Item
                     key={band.id}
                     value={band}
-                    className="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 outline-none data-highlighted:bg-line data-selected:opacity-45"
+                    disabled={band.id === NEW && !isSettled}
+                    className="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 outline-none data-disabled:cursor-default data-highlighted:bg-line data-disabled:opacity-45 data-selected:opacity-45"
                   >
                     {band.id === NEW ? (
                       <>
