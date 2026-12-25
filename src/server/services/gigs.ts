@@ -171,14 +171,21 @@ export function gigsOfBand(viewer: Viewer, bandId: string): GigView[] {
   );
 }
 
-/** その人の参戦記録と予定。 */
+/**
+ * その人の参戦記録と予定。
+ * gigPeople と同じ理由で、鍵アカウントの分は承認されたフォロワーにだけ見せる。
+ */
 export function gigsOfUser(viewer: Viewer, userId: string): GigView[] {
   const rows = db
     .select({ gig: gigs })
     .from(gigAttendance)
     .innerJoin(gigs, eq(gigs.id, gigAttendance.gigId))
     .where(
-      and(eq(gigAttendance.userId, userId), eq(gigAttendance.status, "going")),
+      and(
+        eq(gigAttendance.userId, userId),
+        eq(gigAttendance.status, "going"),
+        canSeeAuthor(viewer.id, gigAttendance.userId),
+      ),
     )
     .orderBy(desc(gigs.startsAt))
     .limit(200)

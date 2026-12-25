@@ -36,6 +36,13 @@ export const visiblePost = (viewerId: string) =>
     canSeeAuthor(viewerId, posts.authorId),
   );
 
+export const canSeePost = (viewerId: string, postId: string): boolean =>
+  db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.id, postId), visiblePost(viewerId)))
+    .get() !== undefined;
+
 export function isBlockedBetween(a: string, b: string): boolean {
   return (
     db

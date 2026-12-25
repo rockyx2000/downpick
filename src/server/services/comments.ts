@@ -126,7 +126,7 @@ export function addComment(
   return hydrate([row], viewer, post.authorId)[0];
 }
 
-function requireComment(viewer: Viewer, id: string) {
+export function requireComment(viewer: Viewer, id: string) {
   const row = db
     .select({ comment: comments, postAuthorId: posts.authorId })
     .from(comments)

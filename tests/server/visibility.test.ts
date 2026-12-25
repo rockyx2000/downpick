@@ -4,9 +4,13 @@ import {
   createGig,
   getGig,
   gigPeople,
+  gigsOfUser,
   setAttendance,
 } from "@/server/services/gigs";
-import { listNotifications } from "@/server/services/notifications";
+import {
+  listNotifications,
+  unreadCounts,
+} from "@/server/services/notifications";
 import {
   byAuthor,
   getPost,
@@ -28,9 +32,10 @@ import {
   getProfile,
   listFollows,
   setBlocked,
+  unfollow,
   updateProfile,
 } from "@/server/services/users";
-import { ids, person, photo } from "./helpers";
+import { ids, person, photo, riff } from "./helpers";
 
 const { createBand } = await import("@/server/services/bands");
 
@@ -101,6 +106,78 @@ describe("鍵アカウント", () => {
     expect(gigPeople(stranger, gig.id)).toEqual([]);
     expect(getGig(stranger, gig.id).going).toBe(1);
     expect(ids(gigPeople(owner, gig.id))).toEqual([owner.id]);
+
+    // 人のほうからたどっても同じ
+    expect(gigsOfUser(stranger, owner.id)).toEqual([]);
+    expect(ids(gigsOfUser(owner, owner.id))).toEqual([gig.id]);
+    follow(stranger, owner.username);
+    expect(gigsOfUser(stranger, owner.id)).toEqual([]);
+    answerFollowRequest(owner, stranger.username, true);
+    expect(ids(gigsOfUser(stranger, owner.id))).toEqual([gig.id]);
+  });
+});
+
+describe("通知", () => {
+  const types = (viewer: ReturnType<typeof person>) =>
+    listNotifications(viewer.id).items.map((n) => n.type);
+
+  test("鍵アカウントが重ねたリフは、見られない人には知らせない", () => {
+    const base = person();
+    const layerer = person({ isPrivate: true });
+    const original = riff(base);
+    riff(layerer, { over: original.id });
+    expect(types(base)).toEqual([]);
+
+    follow(base, layerer.username);
+    answerFollowRequest(layerer, base.username, true);
+    riff(layerer, { over: original.id });
+    expect(types(base)).toContain("layer");
+  });
+
+  test("フォローが切れると、届いていた分も、あとの返信も見えない", () => {
+    const owner = person({ isPrivate: true });
+    const former = person();
+    const friend = person();
+    for (const fan of [former, friend]) {
+      follow(fan, owner.username);
+      answerFollowRequest(owner, fan.username, true);
+    }
+    const post = photo(owner);
+    const { id: parentId } = addComment(former, post.id, {
+      body: "行きます",
+      parentId: null,
+    });
+    addComment(friend, post.id, { body: "内輪の話", parentId });
+    expect(types(former)).toEqual(["reply", "follow_accepted"]);
+
+    unfollow(former, owner.username);
+    addComment(friend, post.id, { body: "続きの話", parentId });
+    expect(types(former)).toEqual(["follow_accepted"]);
+    expect(unreadCounts(former.id).notifications).toBe(1);
+  });
+
+  test("運営が非表示にしたコメントは、通知からも消える", () => {
+    const author = person();
+    const troll = person();
+    const moderator = person({ role: "moderator" });
+    const comment = addComment(troll, photo(author).id, {
+      body: "ひどい言葉",
+      parentId: null,
+    });
+    expect(types(author)).toEqual(["comment"]);
+    createReport(author, {
+      targetType: "comment",
+      targetId: comment.id,
+      reason: "harassment",
+      note: "",
+    });
+    const report = listReports(moderator, "open").find(
+      (r) => r.targetId === comment.id,
+    );
+    if (!report) throw new Error("通報が一覧にない");
+    resolveReport(moderator, report.id, "hidden");
+    expect(types(author)).toEqual([]);
+    expect(unreadCounts(author.id).notifications).toBe(0);
   });
 });
 
@@ -189,6 +266,42 @@ describe("通報と非表示", () => {
     createReport(reader, target);
     expect(() => createReport(reader, target)).toThrow("すでに通報");
     expect(() => createReport(author, target)).toThrow("自分は");
+  });
+
+  test("見えない投稿とコメントは通報できず、運営も自分で鍵を外せない", () => {
+    const owner = person({ isPrivate: true });
+    const moderator = person({ role: "moderator" });
+    const post = photo(owner);
+    const comment = addComment(owner, post.id, { body: "x", parentId: null });
+    for (const viewer of [person(), moderator]) {
+      for (const [targetType, targetId] of [
+        ["post", post.id],
+        ["comment", comment.id],
+      ] as const) {
+        expect(() =>
+          createReport(viewer, {
+            targetType,
+            targetId,
+            reason: "spam",
+            note: "",
+          }),
+        ).toThrow("見つかりません");
+      }
+    }
+    expect(() => getPost(post.id, moderator)).toThrow("見つかりません");
+  });
+
+  test("自分をブロックした相手のことも通報できる", () => {
+    const [me, offender] = [person(), person()];
+    setBlocked(offender, me.username, true);
+    expect(() =>
+      createReport(me, {
+        targetType: "user",
+        targetId: offender.id,
+        reason: "harassment",
+        note: "",
+      }),
+    ).not.toThrow();
   });
 
   test("一覧を見られるのも、片づけられるのも運営だけ", () => {

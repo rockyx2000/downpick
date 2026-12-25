@@ -503,7 +503,7 @@ export function createPost(viewer: Viewer, input: CreatePostInput): PostView {
   return hydratePosts([row], viewer.id)[0];
 }
 
-/** 本文で名指しした相手へ知らせる。投稿を見られない相手には送らない。 */
+/** 本文で名指しした相手へ知らせる。投稿を見られない相手には、notify が送らない。 */
 export function notifyMentions(
   viewer: Viewer,
   post: PostRow,
@@ -519,12 +519,6 @@ export function notifyMentions(
     .all();
   for (const { id } of people) {
     if (options.skip?.includes(id)) continue;
-    const visible = db
-      .select({ id: posts.id })
-      .from(posts)
-      .where(and(eq(posts.id, post.id), visiblePost(id)))
-      .get();
-    if (!visible) continue;
     notify({
       userId: id,
       actorId: viewer.id,

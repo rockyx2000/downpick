@@ -4,33 +4,35 @@ import type { ReportView, Viewer } from "@/domain/types";
 import { db } from "../db";
 import { comments, posts, reports, user } from "../db/schema";
 import { AppError, badRequest, forbidden, notFound } from "../errors";
+import { requireComment } from "./comments";
 import { postCovers } from "./covers";
+import { requirePost } from "./posts";
 import { requireRef, userRefs } from "./refs";
 
 const requireModerator = (viewer: Viewer) => {
   if (viewer.role !== "moderator") throw forbidden();
 };
 
-function targetAuthor(type: ReportInput["targetType"], id: string) {
-  if (type === "post") {
-    return db
-      .select({ authorId: posts.authorId })
-      .from(posts)
-      .where(eq(posts.id, id))
-      .get()?.authorId;
+/**
+ * 通報された投稿は運営に開かれる。IDを知っているだけの人が鍵を外せないよう、
+ * 投稿とコメントは、通報する人に見えているものに限る。(ADR 0038)
+ */
+function targetAuthor(viewer: Viewer, input: ReportInput) {
+  const { targetType, targetId } = input;
+  if (targetType === "post") return requirePost(targetId, viewer).authorId;
+  if (targetType === "comment") {
+    return requireComment(viewer, targetId).comment.authorId;
   }
-  if (type === "comment") {
-    return db
-      .select({ authorId: comments.authorId })
-      .from(comments)
-      .where(eq(comments.id, id))
-      .get()?.authorId;
-  }
-  return db.select({ id: user.id }).from(user).where(eq(user.id, id)).get()?.id;
+  // 人は、相手にブロックされたあとでも通報できる。開かれるものはない
+  return db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.id, targetId))
+    .get()?.id;
 }
 
 export function createReport(viewer: Viewer, input: ReportInput): void {
-  const authorId = targetAuthor(input.targetType, input.targetId);
+  const authorId = targetAuthor(viewer, input);
   if (!authorId) throw notFound("通報の対象");
   if (authorId === viewer.id) throw badRequest("自分は通報できません。");
   const inserted = db
